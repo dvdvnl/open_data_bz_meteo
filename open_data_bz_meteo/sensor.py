@@ -12,18 +12,23 @@ class Sensor(BaseModel):
     computed ``parsed_datetime`` property for easy datetime access.
     """
 
-    date: str = Field(..., alias="DATE")
+    date: str | None = Field(default=None, alias="DATE")
     description_deu: str = Field(..., alias="DESC_D")
     description_ita: str = Field(..., alias="DESC_I")
     description_lld: str = Field(..., alias="DESC_L")
     station_code: str = Field(..., alias="SCODE")
     type: str = Field(..., alias="TYPE")
     unit: str = Field(..., alias="UNIT")
-    value: str | float = Field(..., alias="VALUE")
+    value: str | float | None = Field(default=None, alias="VALUE")
 
     @computed_field
-    def parsed_datetime(self) -> "datetime.datetime":
-        """Parsed :class:`datetime.datetime` from the raw ``date`` string."""
+    def parsed_datetime(self) -> datetime.datetime | None:
+        """Parsed :class:`datetime.datetime` from the raw ``date`` string.
+
+        ``None`` if the API response did not include a date.
+        """
+        if self.date is None:
+            return None
         return datetime.datetime.strptime(self.date, DATE_FORMAT).replace(
             tzinfo=datetime.UTC
         )

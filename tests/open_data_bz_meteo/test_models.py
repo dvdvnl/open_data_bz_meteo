@@ -53,6 +53,15 @@ class TestSensor:
         s = Sensor.model_validate({**SENSOR_SAMPLE, "VALUE": 5.6})
         assert s.value == 5.6
 
+    def test_missing_date_and_value(self):
+        """DATE and VALUE may be absent from the API response."""
+        data = {k: v for k, v in SENSOR_SAMPLE.items() if k not in ("DATE", "VALUE")}
+        s = Sensor.model_validate(data)
+        assert s.date is None
+        assert s.value is None
+        assert s.parsed_datetime is None
+        assert s.model_dump()["parsed_datetime"] is None
+
 
 class TestStation:
     def test_parse_aliases(self):

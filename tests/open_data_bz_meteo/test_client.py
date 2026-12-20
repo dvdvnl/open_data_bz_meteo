@@ -26,6 +26,16 @@ SENSOR_SAMPLE = {
     "DATE": "2023-01-01T12:00:00CET",
 }
 
+# Sensor without a current reading: the API omits DATE and VALUE
+INCOMPLETE_SENSOR_SAMPLE = {
+    "SCODE": "ABCDE",
+    "DESC_D": "Windgeschwindigkeit",
+    "DESC_I": "Velocità del vento",
+    "DESC_L": "Slune dl vënt",
+    "TYPE": "WG",
+    "UNIT": "m/s",
+}
+
 
 def test_get_stations_roundtrip(requests_mock: requests_mock.Mocker):
     """Ensure `get_stations` fetches and parses station list from the API."""
@@ -124,3 +134,27 @@ def test_get_sensors_empty(requests_mock: requests_mock.Mocker):
 
     sensors = client.get_sensors(station)
     assert sensors == []
+
+
+def test_incomplete_sensor(requests_mock: requests_mock.Mocker):
+    """An incomplete sensor is returned without affecting complete ones."""
+
+    client = Client()
+    station = Station.model_validate(STATION_SAMPLE)
+
+    sensor_url = API_URL + "/sensors"
+    requests_mock.get(sensor_url, json=[INCOMPLETE_SENSOR_SAMPLE, SENSOR_SAMPLE])
+
+    # List of sensors
+    incomplete, complete = client.get_sensors(station)
+    assert incomplete.type == "WG"
+    assert incomplete.date is None
+    assert incomplete.value is None
+    assert incomplete.parsed_datetime is None
+    assert complete.value == "12.3"
+
+    # Single sensor
+    requests_mock.get(sensor_url, json=[INCOMPLETE_SENSOR_SAMPLE])
+    single = client.get_sensor(station, "WG")
+    assert single.type == "WG"
+    assert single.value is None

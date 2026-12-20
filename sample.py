@@ -51,7 +51,6 @@ def display_station_data(code: str) -> None:
             s = client.get_sensor(station, sensor_type)
         except ValueError:
             continue
-        print(f"specific {sensor_type}: {s.value}{s.unit} – {s.description_deu}")
 
 
 if __name__ == "__main__":
